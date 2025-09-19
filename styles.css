@@ -1,0 +1,120 @@
+/* --- Executive Analysis Theme (Final & Polished) --- */
+
+.executive-analysis .executive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.executive-analysis .exec-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.04);
+  border: 1px solid #e2e8f0;
+  transition: all 0.3s ease-in-out;
+  overflow: hidden;
+}
+
+.executive-analysis .exec-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+}
+
+.executive-analysis .exec-card.main-metric {
+  grid-column: 1 / -1; /* Span full width */
+  text-align: center;
+  background: linear-gradient(135deg, #f8fafc, #ffffff);
+}
+
+.executive-analysis .exec-card.wide-card {
+  grid-column: 1 / -1; /* Span full width */
+}
+
+.executive-analysis .card-header {
+  padding: 0.8rem 1.5rem;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.executive-analysis .card-header h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #4a5568;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.executive-analysis .card-body {
+  padding: 1.5rem;
+}
+
+.executive-analysis .score {
+  font-size: 3.5rem;
+  font-weight: 700;
+  color: #2d3748;
+  line-height: 1;
+}
+
+.executive-analysis .score span {
+  font-size: 1.5rem;
+  color: #718096;
+  margin-left: 0.25rem;
+}
+
+.executive-analysis .main-metric p {
+  color: #718096;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+.executive-analysis .metric-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.executive-analysis .metric-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9rem;
+}
+
+.executive-analysis .metric-list li:last-child {
+  border-bottom: none;
+}
+
+.executive-analysis .metric-list li span {
+  color: #718096;
+}
+
+.executive-analysis .metric-list li .tag {
+  background-color: #eef2ff;
+  color: #4338ca;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.executive-analysis .eco-list {
+  list-style: '🌿';
+  padding-left: 1.5rem;
+  margin: 0;
+}
+
+.executive-analysis .eco-list li {
+  padding: 0.4rem 0;
+  color: #4a5568;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .executive-analysis .executive-grid {
+    grid-template-columns: 1fr;
+  }
+}

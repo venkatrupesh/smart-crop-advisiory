@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Crop Suitability Prediction</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h2>Check Crop Suitability</h2>
+        <div class="weather-info" id="weatherInfo">
+            <h3>Current Weather</h3>
+            <p>Temperature: <span id="currentTemp">--</span>°C</p>
+            <p>Humidity: <span id="currentHumidity">--</span>%</p>
+        </div>
+        <div style="margin-bottom:18px;">
+            <b>Selected Crop:</b> <span id="selectedCrop"></span><br>
+            <b>Selected Soil:</b> <span id="selectedSoil"></span>
+        </div>
+        <form id="predictForm">
+            <input type="text" id="crop" placeholder="Enter Crop Name" required readonly />
+            <input type="text" id="soil" placeholder="Enter Soil Type" required readonly />
+            <input type="number" id="N" placeholder="Soil Nitrogen (N) kg/ha (e.g. 80-120)" min="0" step="any" />
+            <input type="number" id="P" placeholder="Soil Phosphorus (P) kg/ha (e.g. 30-50)" min="0" step="any" />
+            <input type="number" id="K" placeholder="Soil Potassium (K) kg/ha (e.g. 30-50)" min="0" step="any" />
+            <input type="number" id="sand" placeholder="Sand (%)" required />
+            <input type="number" id="silt" placeholder="Silt (%)" required />
+            <input type="number" id="clay" placeholder="Clay (%)" required />
+            <input type="number" id="rainfall" placeholder="Rainfall (mm) (e.g. 500-1500)" min="0" step="any" />
+            <input type="number" id="sunlight" placeholder="Sunlight (hours/day) (e.g. 6-8)" min="0" max="24" step="any" />
+            <input type="number" id="ph" placeholder="Soil pH (autofilled)" step="any" />
+            <button type="submit" id="analyzeBtn">Analyze Suitability</button>
+        </form>
+        <div class="soil-info" id="soilInfo" style="display: none;">
+            <h3>Soil Analysis</h3>
+            <div id="soilResult"></div>
+            <div id="phResult" style="margin-top: 5px;"></div>
+        </div>
+        <div class="result" id="result"></div>
+        <div id="parameterTableContainer"></div>
+    </div>
+
+    <script>
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const crop = getQueryParam('crop');
+            const soil = getQueryParam('soil');
+            const rainfall = getQueryParam('rainfall');
+
+            // Debug log
+            console.log('Autofill:', crop, soil, rainfall);
+
+            // Show selected crop and soil
+            document.getElementById('selectedCrop').textContent = crop || '-';
+            document.getElementById('selectedSoil').textContent = soil || '-';
+
+            // Autofill form fields if needed
+            if (crop) document.getElementById('crop').value = crop;
+            if (soil) document.getElementById('soil').value = soil;
+            if (rainfall) document.getElementById('rainfall').value = rainfall;
+
+            // --- Soil details autofill logic ---
+            // Example soil data (replace with your real data or fetch from API)
+            const soilDetails = {
+                "Red": {
+                    nutrients: "Low N, P; rich Fe",
+                    texture: "Sandy to loamy",
+                    description: "Well-drained, needs fertilizers, good for groundnut, millets, potato."
+                },
+                "Black": {
+                    nutrients: "High clay, rich in Ca, Mg, K",
+                    texture: "Clayey",
+                    description: "Retains moisture, good for cotton, soybean, pulses."
+                },
+                "Alluvial": {
+                    nutrients: "Rich in potash, phosphoric acid, lime",
+                    texture: "Silty to loamy",
+                    description: "Fertile, good for rice, wheat, sugarcane."
+                },
+                "Clay": {
+                    nutrients: "Low N, P, K",
+                    texture: "Clayey",
+                    description: "Acidic, needs lime/fertilizer, good for tea, coffee, cashew, coconut."
+                }
+                // Add more soils as needed
+            };
+            // Debug log for soil name
+            console.log('Soil for autofill:', soil, '| Available:', Object.keys(soilDetails));
+            // Case-insensitive, trimmed match
+            const soilKey = Object.keys(soilDetails).find(
+                key => key.toLowerCase().trim() === (soil || '').toLowerCase().trim()
+            );
+            if (soilKey) {
+                document.getElementById('nutrients').value = soilDetails[soilKey].nutrients;
+                document.getElementById('texture').value = soilDetails[soilKey].texture;
+                document.getElementById('description').value = soilDetails[soilKey].description;
+            }
+
+            // Fallback: ensure autofill after DOM is fully ready
+            setTimeout(() => {
+                if (crop) document.getElementById('crop').value = crop;
+                if (soil) document.getElementById('soil').value = soil;
+                if (rainfall) document.getElementById('rainfall').value = rainfall;
+                // Soil details fallback (case-insensitive, trimmed)
+                const soilKey2 = Object.keys(soilDetails).find(
+                    key => key.toLowerCase().trim() === (soil || '').toLowerCase().trim()
+                );
+                if (soilKey2) {
+                    document.getElementById('nutrients').value = soilDetails[soilKey2].nutrients;
+                    document.getElementById('texture').value = soilDetails[soilKey2].texture;
+                    document.getElementById('description').value = soilDetails[soilKey2].description;
+                }
+                console.log('Fallback autofill:',
+                    document.getElementById('crop').value,
+                    document.getElementById('soil').value,
+                    document.getElementById('rainfall').value);
+            }, 200);
+
+            // Trigger prediction if all present
+            if (crop && soil && rainfall) {
+                setTimeout(() => {
+                    document.getElementById('analyzeBtn').click();
+                }, 500);
+            }
+        });
+
+        // Function to get soil suitability
+        async function getSoilSuitability(crop) {
+            try {
+                const lat = localStorage.getItem("lat");
+                const lon = localStorage.getItem("lon");
+                const sand = document.getElementById("sand").value;
+                const silt = document.getElementById("silt").value;
+                const clay = document.getElementById("clay").value;
+                const response = await fetch("http://localhost:5000/check_soil_suitability", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        crop: crop,
+                        sand: sand ? Number(sand) : null,
+                        silt: silt ? Number(silt) : null,
+                        clay: clay ? Number(clay) : null,
+                        lat: lat,
+                        lon: lon,
+                    }),
+                });
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error("Error fetching soil data:", error);
+                return null;
+            }
+        }
+
+        document.getElementById("predictForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const crop = document.getElementById("crop").value;
+            const sand = document.getElementById("sand").value;
+            const silt = document.getElementById("silt").value;
+            const clay = document.getElementById("clay").value;
+            const N = document.getElementById("N").value;
+            const P = document.getElementById("P").value;
+            const K = document.getElementById("K").value;
+            const rainfall = document.getElementById("rainfall").value;
+            const response = await fetch("http://localhost:5000/check_soil_suitability", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    crop: crop,
+                    sand: Number(sand),
+                    silt: Number(silt),
+                    clay: Number(clay),
+                    N: Number(N),
+                    P: Number(P),
+                    K: Number(K),
+                    rainfall: Number(rainfall)
+                }),
+            });
+            const data = await response.json();
+            document.getElementById("soilInfo").style.display = "block";
+
+            // Build modern, detailed result
+            let paramRows = Object.entries(data.parameters).map(([key, param]) => {
+                let color = param.status === 'ok' ? '#28a745' : (param.status === 'low' ? '#ffc107' : (param.status === 'high' ? '#dc3545' : '#6c757d'));
+                return `
+                    <tr>
+                        <td style='font-weight:600;text-transform:capitalize;'>${key}</td>
+                        <td>${param.value ?? '-'}</td>
+                        <td>${param.ideal_range ? param.ideal_range.join(' - ') : '-'}</td>
+                        <td>${param.unit}</td>
+                        <td style='font-size:1.3em;color:${color}'>${param.emoji}</td>
+                        <td style='color:${color};font-size:0.95em;'>${param.advice}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById("soilResult").innerHTML = `
+                <div style='padding: 16px 12px; border-radius: 12px; background: #f8fafc; box-shadow: 0 2px 8px rgba(40,167,69,0.10); margin-bottom: 10px;'>
+                    <span style='font-size: 1.3em;'>${data.suitable ? '✅' : '❌'} <b>Prediction Result</b></span><br>
+                    <b>Crop:</b> <span style='color:#007bff;'>${data.crop_name}</span><br>
+                    <b>Soil:</b> <span style='color:#795548;'>${data.soil_name}</span><br>
+                    <b>Suitability:</b> <span style='font-weight:bold;'>${data.message}</span><br>
+                    <div style='margin-top:10px;'>
+                        <table class='param-table' style='width:100%;margin-top:8px;'>
+                            <thead>
+                                <tr style='background:#f6d36533;'>
+                                    <th>Parameter</th>
+                                    <th>Your Value</th>
+                                    <th>Ideal Range</th>
+                                    <th>Unit</th>
+                                    <th>Status</th>
+                                    <th>Advice</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${paramRows}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style='margin-top:12px; color:${data.suitable ? '#388e3c' : '#dc3545'}; font-weight:500;'>${data.advice}</div>
+                </div>
+            `;
+        });
+
+        // On page load, set weather values from localStorage
+        window.onload = () => {
+            const temp = localStorage.getItem("temperature");
+            const hum = localStorage.getItem("humidity");
+
+            if (temp && hum) {
+                document.getElementById("currentTemp").textContent = temp;
+                document.getElementById("currentHumidity").textContent = hum;
+            } else {
+                document.getElementById("currentTemp").textContent = "--";
+                document.getElementById("currentHumidity").textContent = "--";
+            }
+        };
+
+        const form = document.getElementById("predictForm");
+        const btn = document.getElementById("analyzeBtn");
+        form.addEventListener("input", function() {
+            btn.disabled = !Array.from(form.elements).filter(el => el.required).every(
+                el => el.value.trim() !== ""
+            );
+        });
+
+        // To get the selected name from a dropdown
+        const cropName = document.getElementById('cropSelect').selectedOptions[0].text;
+        const soilName = document.getElementById('soilSelect').selectedOptions[0].text;
+    </script>
+</body>
+</html>

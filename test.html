@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Crop & Soil Suitability Advisor</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(120deg, #f6d365 0%, #fda085 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+            padding: 32px 24px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 24px;
+        }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0 18px 0;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #f8fafc;
+        }
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(90deg, #f6d365 0%, #fda085 100%);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            box-shadow: 0 2px 8px rgba(253,160,133,0.10);
+        }
+        .result-card {
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-top: 24px;
+            padding: 18px 16px;
+            box-shadow: 0 1.5px 6px rgba(0,0,0,0.04);
+        }
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            background: #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .param-table th, .param-table td {
+            padding: 13px 8px;
+            text-align: center;
+            font-size: 15px;
+        }
+        .param-table th {
+            background: #f6d36533;
+            font-weight: 700;
+            color: #333;
+        }
+        .param-table tr:nth-child(even) td {
+            background: #f8fafc;
+        }
+        .suitable { color: #28a745; font-size: 22px; font-weight: bold; }
+        .not-suitable { color: #dc3545; font-size: 22px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Crop & Soil Suitability Advisor</h2>
+    <form id="predictForm">
+        <input type="text" id="crop" placeholder="Enter Crop Name" required />
+        <input type="number" id="N" placeholder="Soil Nitrogen (N) kg/ha" step="any" />
+        <input type="number" id="P" placeholder="Soil Phosphorus (P) kg/ha" step="any" />
+        <input type="number" id="K" placeholder="Soil Potassium (K) kg/ha" step="any" />
+        <input type="number" id="sand" placeholder="Sand (%)" required step="any" />
+        <input type="number" id="silt" placeholder="Silt (%)" required step="any" />
+        <input type="number" id="clay" placeholder="Clay (%)" required step="any" />
+        <input type="number" id="rainfall" placeholder="Rainfall (mm)" />
+        <input type="number" id="sunlight" placeholder="Sunlight (hours/day)" />
+        <input type="number" id="temperature" placeholder="Temperature (°C)" required step="any" />
+        <input type="number" id="humidity" placeholder="Humidity (%)" required step="any" />
+        <input type="number" id="ph" placeholder="Soil pH" step="any" />
+        <button type="submit">Analyze Suitability</button>
+    </form>
+    <div id="soilResult" class="result-card"></div>
+    <div id="cropResult" class="result-card"></div>
+    <div id="parameterTableContainer"></div>
+</div>
+<script>
+window.onload = function() {
+  const temp = localStorage.getItem("temperature");
+  const hum = localStorage.getItem("humidity");
+  const ph = localStorage.getItem("ph");
+  if (temp) document.getElementById("temperature").value = temp;
+  if (hum) document.getElementById("humidity").value = hum;
+  if (ph && document.getElementById("ph")) document.getElementById("ph").value = ph;
+};
+
+document.getElementById("predictForm").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const crop = document.getElementById("crop").value;
+    const sand = document.getElementById("sand").value;
+    const silt = document.getElementById("silt").value;
+    const clay = document.getElementById("clay").value;
+    const temperature = document.getElementById("temperature").value;
+    const humidity = document.getElementById("humidity").value;
+    const N = document.getElementById("N").value;
+    const P = document.getElementById("P").value;
+    const K = document.getElementById("K").value;
+    const rainfall = document.getElementById("rainfall").value;
+    const sunlight = document.getElementById("sunlight").value;
+    const ph = document.getElementById("ph").value;
+
+    // Soil suitability
+    const soilResponse = await fetch("http://localhost:5000/check_soil_suitability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            crop: crop,
+            sand: Number(sand),
+            silt: Number(silt),
+            clay: Number(clay)
+        }),
+    });
+    const soilData = await soilResponse.json();
+    let soilResultHtml = soilData.message;
+    if (soilData.soil_score !== undefined && soilData.soil_score !== null) {
+        soilResultHtml += `<div><strong>Soil Suitability Score:</strong> <span style='color:#007bff;'>${soilData.soil_score}%</span></div>`;
+    }
+    if (soilData.overall) {
+        soilResultHtml += `<div><strong>Overall Soil Result:</strong> ${soilData.overall}</div>`;
+    }
+    if (soilData.soil_type) {
+        soilResultHtml += `<div><strong>Soil Type:</strong> ${soilData.soil_type}</div>`;
+    }
+    if (soilData.parameters) {
+        let table = `<table class='param-table'><tr><th>Parameter</th><th>Your Value</th><th>Ideal Range</th><th>Status</th></tr>`;
+        for (const [key, param] of Object.entries(soilData.parameters)) {
+            table += `<tr><td>${key.toUpperCase()}</td><td>${param.value}</td><td>${param.ideal_range[0]} - ${param.ideal_range[1]}</td><td>${param.suitable ? '✅' : '❌'}</td></tr>`;
+        }
+        table += `</table>`;
+        soilResultHtml += table;
+    }
+    document.getElementById("soilResult").innerHTML = soilResultHtml;
+
+    // Crop suitability (advanced)
+    const cropResponse = await fetch("http://localhost:5000/check_crop_suitability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            crop: crop,
+            temperature: Number(temperature),
+            humidity: Number(humidity),
+            N: N ? Number(N) : undefined,
+            P: P ? Number(P) : undefined,
+            K: K ? Number(K) : undefined,
+            sand: sand ? Number(sand) : undefined,
+            silt: silt ? Number(silt) : undefined,
+            clay: clay ? Number(clay) : undefined,
+            rainfall: rainfall ? Number(rainfall) : undefined,
+            sunlight: sunlight ? Number(sunlight) : undefined,
+            ph: ph ? Number(ph) : undefined
+        }),
+    });
+    const cropData = await cropResponse.json();
+    let resultText = `<div><strong>Overall Result: </strong>${cropData.result || ''}</div>`;
+    if (cropData.message) {
+        resultText += `<div style='margin-top:10px;'>${cropData.message}</div>`;
+    }
+    if (cropData.suitability_score !== undefined) {
+        resultText += `<div style='margin-top:10px;'><strong>Suitability Score:</strong> <span style='color:#007bff;font-size:1.2em;'>${cropData.suitability_score}%</span></div>`;
+    }
+    if (cropData.suggestions && cropData.suggestions.length > 0) {
+        resultText += `<div style='margin-top:10px;'><strong>Top Crop Suggestions:</strong><ul style='list-style:none;padding-left:0;'>`;
+        cropData.suggestions.forEach(s => {
+            resultText += `<li style='margin:4px 0;'>${s[0]} <span style='color:#28a745;'>(${s[1]}%)</span></li>`;
+        });
+        resultText += `</ul></div>`;
+    }
+    document.getElementById("cropResult").innerHTML = resultText;
+
+    // Parameter table (detailed feedback)
+    if (cropData.parameters) {
+        let table = `<table class='param-table'><tr><th>Parameter</th><th>Your Value</th><th>Ideal Range</th><th>Status</th></tr>`;
+        for (const [key, param] of Object.entries(cropData.parameters)) {
+            if (param.value !== null && param.value !== undefined && param.ideal_range) {
+                table += `<tr><td>${key.toUpperCase()}</td><td>${param.value} ${param.unit || ''}</td><td>${param.ideal_range[0]} - ${param.ideal_range[1]} ${param.unit || ''}</td><td>${param.suitable === true ? '✅' : (param.suitable === false ? '❌' : '-')}</td></tr>`;
+            }
+        }
+        table += `</table>`;
+        document.getElementById("parameterTableContainer").innerHTML = table;
+    } else {
+        document.getElementById("parameterTableContainer").innerHTML = "";
+    }
+});
+
+function allFieldsFilled() {
+    return ["crop", "sand", "silt", "clay", "temperature", "humidity"].every(
+        id => document.getElementById(id).value.trim() !== ""
+    );
+}
+document.getElementById("predictForm").addEventListener("input", function() {
+    document.querySelector("button[type='submit']").disabled = !allFieldsFilled();
+});
+</script>
+</body>
+</html>

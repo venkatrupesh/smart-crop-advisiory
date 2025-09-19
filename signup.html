@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sign Up</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="signup-container">
+    <div class="ceo-badge">CEO Sign Up</div>
+    <h2>Create Your Account</h2>
+    <form id="signupForm" autocomplete="off">
+      <label>Name:
+        <input type="text" id="name" required placeholder="Your Name">
+      </label>
+      <label>Email:
+        <input type="email" id="email" required placeholder="you@company.com">
+      </label>
+      <label>Password:
+        <input type="password" id="password" required placeholder="Create a password">
+      </label>
+      <button type="submit">Create Account</button>
+      <a href="login.html" class="login-link">Already have an account? Login</a>
+    </form>
+  </div>
+  <script>
+    document.getElementById('signupForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const form = document.getElementById('signupForm');
+      let msg = document.getElementById('signupMsg');
+      if (!msg) {
+        msg = document.createElement('div');
+        msg.id = 'signupMsg';
+        msg.style.marginTop = '16px';
+        msg.style.textAlign = 'center';
+        form.appendChild(msg);
+      }
+      msg.textContent = '';
+      try {
+        const response = await fetch('http://localhost:5000/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await response.json();
+        if (response.ok) {
+          msg.textContent = data.message;
+          msg.style.color = 'green';
+          setTimeout(() => { window.location.href = 'login.html'; }, 1200);
+        } else {
+          msg.textContent = data.error || 'Registration failed.';
+          msg.style.color = 'red';
+        }
+      } catch (err) {
+        msg.textContent = 'Network error. Please try again later.';
+        msg.style.color = 'red';
+      }
+    });
+  </script>
+</body>
+</html>

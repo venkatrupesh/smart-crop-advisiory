@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot Password</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: transparent;
+            margin: 0;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 400px;
+            margin: 100px auto;
+            background: rgba(255,255,255,0.15);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 40px 30px 30px 30px;
+            box-sizing: border-box;
+        }
+        h2 {
+            text-align: center;
+            color: #222;
+            letter-spacing: 1px;
+        }
+        input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0 24px 0;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.6);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            font-size: 16px;
+            transition: box-shadow 0.3s, background 0.3s;
+        }
+        input[type="email"]:focus {
+            outline: none;
+            background: #fff;
+            box-shadow: 0 4px 16px rgba(40,167,69,0.15);
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(40,167,69,0.10);
+            transition: background 0.3s, transform 0.2s;
+        }
+        button:hover {
+            background: linear-gradient(90deg, #38f9d7 0%, #43e97b 100%);
+            transform: translateY(-2px) scale(1.03) rotateX(8deg);
+            box-shadow: 0 8px 24px rgba(40,167,69,0.18);
+        }
+        .message {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+        #resetLinkContainer {
+            text-align:center; margin-top:10px;
+        }
+        /* 3D floating card effect */
+        .container {
+            perspective: 1200px;
+            transition: box-shadow 0.3s;
+        }
+        .container:hover {
+            box-shadow: 0 16px 48px 0 rgba(31, 38, 135, 0.25);
+            transform: rotateY(2deg) scale(1.01);
+        }
+        /* Responsive */
+        @media (max-width: 500px) {
+            .container { margin: 40px 10px; padding: 24px 10px; }
+        }
+        .input-icon {
+            position: relative;
+        }
+        .input-icon input {
+            padding-left: 40px;
+        }
+        .input-icon svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%) scale(1);
+            width: 20px;
+            height: 20px;
+            fill: #43e97b;
+            transition: fill 0.3s, transform 0.3s;
+            pointer-events: none;
+        }
+        .input-icon input:focus + svg {
+            fill: #38f9d7;
+            transform: translateY(-50%) scale(1.2);
+        }
+        .icon-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: #fff;
+            transition: fill 0.3s, transform 0.3s;
+        }
+        .icon-btn:hover svg {
+            fill: #43e97b;
+            transform: scale(1.2) rotate(-10deg);
+        }
+    </style>
+    <!-- Three.js CDN for 3D background -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+</head>
+<body>
+    <canvas id="bg3d" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:0;"></canvas>
+    <div class="container">
+        <h2>Forgot Password</h2>
+        <form id="forgotForm">
+            <label for="email">Enter your email address:</label>
+            <div class="input-icon">
+                <input type="email" id="email" name="email" required>
+                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 2v.01L12 13 4 6.01V6h16zM4 20V8.99l8 6.99 8-6.99V20H4z"/></svg>
+            </div>
+            <button type="submit" class="icon-btn">
+                <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c4.97 0 9-4.03 9-9s-4.03-9-9-9zm1 13h-2v-2h2v2zm0-4h-2V7h2v5z"/></svg>
+                Reset Password
+            </button>
+        </form>
+        <div class="message" id="message"></div>
+        <div id="resetLinkContainer"></div>
+    </div>
+    <script>
+        // 3D Animated Colorful Lighting Background
+        const canvas = document.getElementById('bg3d');
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x000000, 0);
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+        // Animated geometry
+        const geometry = new THREE.IcosahedronGeometry(1.5, 1);
+        const material = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.2, transparent: true, opacity: 0.7 });
+        const mesh = new THREE.Mesh(geometry, material);
+        scene.add(mesh);
+        // Colorful lights
+        const lights = [];
+        const colors = [0xff4ecd, 0x43e97b, 0x38f9d7, 0xffe156, 0x7f53ac];
+        for (let i = 0; i < colors.length; i++) {
+            const light = new THREE.PointLight(colors[i], 1.2, 100);
+            light.position.set(Math.sin(i) * 5, Math.cos(i) * 5, 5 - i);
+            scene.add(light);
+            lights.push(light);
+        }
+        function animate() {
+            requestAnimationFrame(animate);
+            mesh.rotation.x += 0.008;
+            mesh.rotation.y += 0.012;
+            // Animate lights in a circle
+            const t = Date.now() * 0.001;
+            lights.forEach((light, i) => {
+                light.position.x = Math.sin(t + i) * 5;
+                light.position.y = Math.cos(t + i) * 5;
+            });
+            renderer.render(scene, camera);
+        }
+        animate();
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+        });
+    </script>
+    <script>
+        document.getElementById('forgotForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const messageDiv = document.getElementById('message');
+            const resetLinkContainer = document.getElementById('resetLinkContainer');
+            messageDiv.textContent = '';
+            resetLinkContainer.innerHTML = '';
+            try {
+                const response = await fetch('http://localhost:5000/forgot-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    messageDiv.textContent = data.message;
+                    messageDiv.style.color = 'green';
+                    resetLinkContainer.innerHTML = '<button onclick="window.location.href=\'reset_password.html\'">Go to Reset Password</button>';
+                } else {
+                    messageDiv.textContent = data.error || 'Something went wrong.';
+                    messageDiv.style.color = 'red';
+                }
+            } catch (err) {
+                messageDiv.textContent = 'Network error. Please try again later.';
+                messageDiv.style.color = 'red';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soil Database</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.18);
+            padding: 32px 24px 24px 24px;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .actions input[type="text"] {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            width: 250px;
+        }
+        .actions button {
+            background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 18px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .actions button:hover {
+            background: linear-gradient(90deg, #38f9d7 0%, #43e97b 100%);
+            transform: scale(1.05);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 12px 10px;
+            text-align: left;
+        }
+        th {
+            background: #f0f0f0;
+            cursor: pointer;
+            user-select: none;
+        }
+        tr:nth-child(even) { background: #f9f9f9; }
+        tr:hover { background: #e6f7f1; }
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #007bff;
+            font-size: 18px;
+            margin: 0 4px;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .icon-btn:hover {
+            color: #43e97b;
+            transform: scale(1.2);
+        }
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.3);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            padding: 32px 24px 24px 24px;
+            min-width: 320px;
+            max-width: 400px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.18);
+            position: relative;
+        }
+        .modal-content h3 {
+            margin-top: 0;
+        }
+        .modal-content label {
+            display: block;
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+        .modal-content textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+        .modal-content .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .close-btn {
+            position: absolute;
+            right: 16px;
+            top: 16px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: #888;
+            cursor: pointer;
+        }
+        .close-btn:hover { color: #e74c3c; }
+        .message {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 16px;
+        }
+        @media (max-width: 600px) {
+            .container { padding: 10px; }
+            .modal-content { min-width: 90vw; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Soil Database</h2>
+        <div class="actions">
+            <input type="text" id="searchInput" placeholder="Search soils...">
+            <button id="addSoilBtn"><i class="fa fa-plus"></i> Add Soil</button>
+        </div>
+        <table id="soilTable">
+            <thead>
+                <tr>
+                    <th data-sort="name">Name <i class="fa fa-sort"></i></th>
+                    <th data-sort="ph">pH</th>
+                    <th data-sort="nutrients">Nutrients</th>
+                    <th data-sort="texture">Texture</th>
+                    <th data-sort="region">Region</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="message" id="message"></div>
+    </div>
+    <!-- Modal for Add/Edit Soil -->
+    <div class="modal" id="soilModal">
+        <div class="modal-content">
+            <button class="close-btn" id="closeModalBtn"><i class="fa fa-times"></i></button>
+            <h3 id="modalTitle">Add Soil</h3>
+            <form id="soilForm">
+                <input type="hidden" id="soilId">
+                <label>Name</label>
+                <input type="text" id="soilName" required>
+                <label>pH</label>
+                <input type="number" step="0.01" id="soilPh">
+                <label>Nutrients</label>
+                <input type="text" id="soilNutrients">
+                <label>Texture</label>
+                <input type="text" id="soilTexture">
+                <label>Region</label>
+                <input type="text" id="soilRegion">
+                <label>Description</label>
+                <textarea id="soilDescription"></textarea>
+                <div class="modal-actions">
+                    <button type="submit" class="icon-btn" id="saveSoilBtn"><i class="fa fa-save"></i> Save</button>
+                    <button type="button" class="icon-btn" id="cancelBtn"><i class="fa fa-times"></i> Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        // --- Modal logic ---
+        const soilModal = document.getElementById('soilModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const addSoilBtn = document.getElementById('addSoilBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const soilForm = document.getElementById('soilForm');
+        const modalTitle = document.getElementById('modalTitle');
+        const saveSoilBtn = document.getElementById('saveSoilBtn');
+        let editingSoilId = null;
+
+        function openModal(edit = false, soil = null) {
+            soilModal.classList.add('active');
+            if (edit && soil) {
+                modalTitle.textContent = 'Edit Soil';
+                document.getElementById('soilId').value = soil.id;
+                document.getElementById('soilName').value = soil.name;
+                document.getElementById('soilPh').value = soil.ph || '';
+                document.getElementById('soilNutrients').value = soil.nutrients || '';
+                document.getElementById('soilTexture').value = soil.texture || '';
+                document.getElementById('soilRegion').value = soil.region || '';
+                document.getElementById('soilDescription').value = soil.description || '';
+                editingSoilId = soil.id;
+            } else {
+                modalTitle.textContent = 'Add Soil';
+                soilForm.reset();
+                editingSoilId = null;
+            }
+        }
+        function closeModal() {
+            soilModal.classList.remove('active');
+            soilForm.reset();
+            editingSoilId = null;
+        }
+        addSoilBtn.onclick = () => openModal(false);
+        closeModalBtn.onclick = closeModal;
+        cancelBtn.onclick = closeModal;
+        window.onclick = function(event) {
+            if (event.target === soilModal) closeModal();
+        };
+
+        // --- Table logic ---
+        const soilTableBody = document.querySelector('#soilTable tbody');
+        const messageDiv = document.getElementById('message');
+        let soils = [];
+        let sortKey = 'name';
+        let sortAsc = true;
+
+        function renderTable() {
+            soilTableBody.innerHTML = '';
+            let filtered = soils;
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (search) {
+                filtered = soils.filter(s =>
+                    s.name.toLowerCase().includes(search) ||
+                    (s.nutrients && s.nutrients.toLowerCase().includes(search)) ||
+                    (s.texture && s.texture.toLowerCase().includes(search)) ||
+                    (s.region && s.region.toLowerCase().includes(search)) ||
+                    (s.description && s.description.toLowerCase().includes(search))
+                );
+            }
+            filtered.sort((a, b) => {
+                let v1 = a[sortKey] || '';
+                let v2 = b[sortKey] || '';
+                if (typeof v1 === 'string') v1 = v1.toLowerCase();
+                if (typeof v2 === 'string') v2 = v2.toLowerCase();
+                if (v1 < v2) return sortAsc ? -1 : 1;
+                if (v1 > v2) return sortAsc ? 1 : -1;
+                return 0;
+            });
+            for (const s of filtered) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${s.name}</td>
+                    <td>${s.ph ?? ''}</td>
+                    <td>${s.nutrients ?? ''}</td>
+                    <td>${s.texture ?? ''}</td>
+                    <td>${s.region ?? ''}</td>
+                    <td>${s.description ?? ''}</td>
+                    <td>
+                        <button class="icon-btn" title="Edit" onclick='editSoil(${JSON.stringify(s)})'><i class="fa fa-edit"></i></button>
+                        <button class="icon-btn" title="Delete" onclick='deleteSoil(${s.id})'><i class="fa fa-trash"></i></button>
+                    </td>
+                `;
+                soilTableBody.appendChild(tr);
+            }
+        }
+        function showMessage(msg, color = 'green') {
+            messageDiv.textContent = msg;
+            messageDiv.style.color = color;
+            setTimeout(() => { messageDiv.textContent = ''; }, 2000);
+        }
+        async function fetchSoils() {
+            const search = document.getElementById('searchInput').value.trim();
+            let url = 'http://localhost:5000/soils';
+            if (search) url += `?q=${encodeURIComponent(search)}`;
+            const res = await fetch(url);
+            soils = await res.json();
+            renderTable();
+        }
+        document.getElementById('searchInput').oninput = fetchSoils;
+        // Sorting
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+            th.onclick = function() {
+                const key = th.getAttribute('data-sort');
+                if (sortKey === key) sortAsc = !sortAsc;
+                else { sortKey = key; sortAsc = true; }
+                renderTable();
+            };
+        });
+        // Add/Edit
+        soilForm.onsubmit = async function(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('soilName').value,
+                ph: parseFloat(document.getElementById('soilPh').value) || null,
+                nutrients: document.getElementById('soilNutrients').value,
+                texture: document.getElementById('soilTexture').value,
+                region: document.getElementById('soilRegion').value,
+                description: document.getElementById('soilDescription').value
+            };
+            if (editingSoilId) {
+                // Update
+                const res = await fetch(`http://localhost:5000/soils/${editingSoilId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) showMessage('Soil updated!');
+            } else {
+                // Add
+                const res = await fetch('http://localhost:5000/soils', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) showMessage('Soil added!');
+            }
+            closeModal();
+            await fetchSoils();
+        };
+        // Edit
+        window.editSoil = function(soil) {
+            openModal(true, soil);
+        };
+        // Delete
+        window.deleteSoil = async function(id) {
+            if (!confirm('Delete this soil entry?')) return;
+            const res = await fetch(`http://localhost:5000/soils/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showMessage('Soil deleted!');
+                await fetchSoils();
+            }
+        };
+        // Initial fetch
+        fetchSoils();
+    </script>
+</body>
+</html> 

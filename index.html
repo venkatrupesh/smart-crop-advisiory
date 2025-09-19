@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Crop & Soil Prediction with Weather & Water Body</title>
+  <link rel="stylesheet" href="styles.css?v=2.0" />
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+  />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #e9ecef;
+      background-image: linear-gradient(135deg, #e9ecef 0%, #d1e7dd 100%);
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 700px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+      padding: 32px 24px;
+    }
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0 18px 0;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      background: #f8fafc;
+    }
+    button {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(90deg, #34d399 0%, #60a5fa 100%);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 2px 8px rgba(40, 167, 105, 0.3);
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #60a5fa 0%, #34d399 100%);
+    }
+    .results {
+      display: none;
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    }
+    .results h3 {
+      color: #333;
+      margin-bottom: 15px;
+    }
+    .summary {
+      background: linear-gradient(90deg, #34d399 0%, #60a5fa 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .chart-container {
+      margin: 20px 0;
+      height: 300px;
+    }
+    .param-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+    .param-table th, .param-table td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: left;
+    }
+    .param-table th {
+      background: #f0f0f0;
+    }
+    .progress-bar {
+      width: 100%;
+      background: #e0e0e0;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 20px;
+      background: linear-gradient(90deg, #34d399 0%, #60a5fa 100%);
+      transition: width 0.5s ease;
+    }
+    .advice-section {
+      margin: 20px 0;
+    }
+    .advice-toggle {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+    }
+    .advice-content {
+      display: none;
+      padding: 15px;
+      background: #fff;
+      border-radius: 5px;
+      margin-top: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .tabs {
+      display: flex;
+      margin: 20px 0;
+    }
+    .tab-button {
+      flex: 1;
+      padding: 10px;
+      background: #e9ecef;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px 5px 0 0;
+    }
+    .tab-button.active {
+      background: #007bff;
+      color: white;
+    }
+    .tab-content {
+      display: none;
+      padding: 15px;
+      background: #fff;
+      border-radius: 0 5px 5px 5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .loading {
+      text-align: center;
+      padding: 20px;
+    }
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* New executive theme styles */
+    .executive-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .executive-grid .exec-card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    .executive-grid .exec-card.main-metric {
+      grid-column: 1 / 3;
+    }
+    .executive-grid .exec-card.wide-card {
+      grid-column: 1 / 3;
+    }
+    .exec-card .card-header {
+      margin-bottom: 10px;
+    }
+    .exec-card .card-body {
+      padding: 20px;
+    }
+    .exec-card .score {
+      font-size: 36px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .exec-card .score span {
+      font-size: 18px;
+      font-weight: normal;
+    }
+    .exec-card .metric-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .exec-card .metric-list li {
+      margin-bottom: 10px;
+    }
+    .exec-card .metric-list li span {
+      font-weight: bold;
+      margin-right: 10px;
+    }
+    .exec-card .eco-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .exec-card .eco-list li {
+      margin-bottom: 10px;
+    }
+    .exec-card .tag {
+      background: #e0e0e0;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: normal;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <form id="predictForm" role="form" aria-labelledby="form-title">
+      <h2 id="form-title" class="sr-only">Crop and Soil Analysis Form</h2>
+      <div class="form-group">
+        <label for="crop">Crop Name:</label>
+        <input type="text" id="crop" name="crop" placeholder="Enter crop name" required aria-describedby="crop-help" />
+        <small id="crop-help" class="sr-only">Enter the name of the crop you want to analyze</small>
+      </div>
+      <div class="form-group">
+        <label for="city">Enter City:</label>
+        <input type="text" id="city" name="city" placeholder="Enter city for weather & water body" required aria-describedby="city-help" />
+        <small id="city-help" class="sr-only">Enter the city name to fetch weather data and nearby water bodies</small>
+      </div>
+      <div class="form-group">
+        <label for="soil">Soil Type:</label>
+        <input type="text" id="soil" name="soil" placeholder="Enter soil type" required aria-describedby="soil-help" />
+        <small id="soil-help" class="sr-only">Enter the type of soil for analysis</small>
+      </div>
+      <div class="form-group">
+        <label for="ph">Soil pH:</label>
+        <input type="number" step="0.1" id="ph" name="ph" required min="0" max="14" aria-describedby="ph-help" />
+        <small id="ph-help" class="sr-only">Enter soil pH value between 0 and 14</small>
+      </div>
+      <div class="form-group">
+        <label for="rainfall">Rainfall (mm):</label>
+        <input type="number" id="rainfall" name="rainfall" required min="0" aria-describedby="rainfall-help" />
+        <small id="rainfall-help" class="sr-only">Enter annual rainfall in millimeters</small>
+      </div>
+      <div class="form-group">
+        <label for="temp">Temperature (°C):</label>
+        <input type="number" step="0.1" id="temp" name="temp" readonly aria-describedby="temp-help" />
+        <small id="temp-help" class="sr-only">Temperature fetched from weather API</small>
+      </div>
+      <div class="form-group">
+        <label for="humidity">Humidity (%):</label>
+        <input type="number" id="humidity" name="humidity" readonly aria-describedby="humidity-help" />
+        <small id="humidity-help" class="sr-only">Humidity fetched from weather API</small>
+      </div>
+      <div class="form-group">
+        <label for="sand">Sand (%):</label>
+        <input type="number" id="sand" name="sand" required min="0" max="100" aria-describedby="sand-help" />
+        <small id="sand-help" class="sr-only">Enter sand percentage (0-100)</small>
+      </div>
+      <div class="form-group">
+        <label for="silt">Silt (%):</label>
+        <input type="number" id="silt" name="silt" required min="0" max="100" aria-describedby="silt-help" />
+        <small id="silt-help" class="sr-only">Enter silt percentage (0-100)</small>
+      </div>
+      <div class="form-group">
+        <label for="clay">Clay (%):</label>
+        <input type="number" id="clay" name="clay" required min="0" max="100" aria-describedby="clay-help" />
+        <small id="clay-help" class="sr-only">Enter clay percentage (0-100)</small>
+      </div>
+      <button type="button" id="fetchBtn" aria-describedby="fetch-help"><i class="fas fa-cloud-sun" aria-hidden="true"></i> Fetch Weather</button>
+      <small id="fetch-help" class="sr-only">Click to fetch weather data for the entered city</small>
+      <button type="submit" id="analyzeBtn" aria-describedby="analyze-help">Analyze & Predict</button>
+      <small id="analyze-help" class="sr-only">Submit form to analyze crop and soil suitability</small>
+    </form>
+
+    <div id="results" class="results">
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p>Analyzing your data...</p>
+      </div>
+      <div id="resultsContent" style="display: none;">
+        <h3>Analysis Results</h3>
+        <div id="summary" class="summary"></div>
+          <div id="waterBodies" class="summary" style="display: none;">
+          <h4>🌊 Nearby Water Bodies (within 10 km)</h4>
+          <ul id="waterList"></ul>
+        </div>
+        <script>
+          // Enhance water bodies display to show name and distance clearly
+          function updateWaterBodiesDisplay(waterData) {
+            const waterList = document.getElementById('waterList');
+            waterList.innerHTML = '';
+            if (waterData && waterData.length > 0) {
+              waterData.forEach(wb => {
+                const li = document.createElement('li');
+                li.textContent = `${wb.name || 'Unnamed Water Body'} (${wb.distance ? wb.distance.toFixed(2) : 'N/A'} km)`;
+                waterList.appendChild(li);
+              });
+              document.getElementById('waterBodies').style.display = 'block';
+            } else {
+              waterList.innerHTML = '<li>No water bodies found within 10 km.</li>';
+              document.getElementById('waterBodies').style.display = 'block';
+            }
+          }
+
+          let waterChart = null;
+          function renderWaterPieChart(waterData) {
+            const ctx = document.getElementById('waterPieChart').getContext('2d');
+            if (waterChart) {
+              waterChart.destroy();
+            }
+            if (!waterData || waterData.length === 0) {
+              ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+              return;
+            }
+            const labels = waterData.map(wb => wb.name || 'Unnamed');
+            const distances = waterData.map(wb => wb.distance || 0);
+            waterChart = new Chart(ctx, {
+              type: 'pie',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Distance (km)',
+                  data: distances,
+                  backgroundColor: [
+                    '#34d399',
+                    '#60a5fa',
+                    '#fbbf24',
+                    '#f87171',
+                    '#a78bfa',
+                    '#f472b6',
+                    '#facc15',
+                    '#4ade80',
+                    '#60a5fa',
+                    '#f87171'
+                  ],
+                  borderWidth: 1
+                }]
+              },
+              options: {
+                responsive: true,
+                plugins: {
+                  legend: {
+                    position: 'bottom',
+                  },
+                  tooltip: {
+                    callbacks: {
+                      label: function(context) {
+                        return `${context.label}: ${context.parsed.toFixed(2)} km`;
+                      }
+                    }
+                  }
+                }
+              }
+            });
+          }
+        </script>
+        <div class="chart-container">
+          <canvas id="soilChart"></canvas>
+          <canvas id="waterPieChart" style="max-width: 400px; margin-top: 20px;"></canvas>
+        </div>
+        <h3>Parameter Analysis</h3>
+        <table id="paramTable" class="param-table"></table>
+        <div class="advice-section">
+          <button class="advice-toggle" onclick="toggleAdvice('soilAdvice')">Detailed Soil Advice</button>
+          <div id="soilAdvice" class="advice-content"></div>
+        </div>
+        <div class="advice-section">
+          <button class="advice-toggle" onclick="toggleAdvice('cropAdvice')">Detailed Crop Advice</button>
+          <div id="cropAdvice" class="advice-content"></div>
+        </div>
+        <div class="tabs">
+          <button class="tab-button active" onclick="showTab('fertilization')">Fertilization</button>
+          <button class="tab-button" onclick="showTab('irrigation')">Irrigation</button>
+          <button class="tab-button" onclick="showTab('rotation')">Crop Rotation</button>
+        </div>
+        <div id="fertilization" class="tab-content active">
+          <h4>Fertilization Tips</h4>
+          <p>Based on your soil analysis, here are personalized fertilization recommendations...</p>
+          <ul id="fertList"></ul>
+        </div>
+        <div id="irrigation" class="tab-content">
+          <h4>Irrigation Schedule</h4>
+          <p>Optimal watering schedule for your crop...</p>
+          <ul id="irrList"></ul>
+        </div>
+        <div id="rotation" class="tab-content">
+          <h4>Crop Rotation Suggestions</h4>
+          <p>Suggested crops to rotate with for soil health...</p>
+          <ul id="rotList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = '161a0ec24b69f1475a9a4f25fdc696c6';
+    let lat = 0, lon = 0;
+
+    document.getElementById('fetchBtn').addEventListener('click', fetchWeather);
+    document.getElementById('predictForm').addEventListener('submit', analyzePrediction);
+
+    function showAlert(msg) {
+      alert(msg);
+    }
+
+    async function fetchWeather() {
+      const city = document.getElementById('city').value.trim();
+      if (!city) return showAlert('Please enter a city.');
+
+      document.getElementById('fetchBtn').disabled = true;
+      document.getElementById('fetchBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Fetching...';
+
+      const tryFetch = async (query) => {
+        try {
+          const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${query}&appid=${API_KEY}&units=metric`);
+          if (!res.ok) throw new Error('City not found');
+          return await res.json();
+        } catch (e) {
+          return null;
+        }
+      };
+
+      let data = await tryFetch(city);
+      if (!data) data = await tryFetch(city + ',IN');
+      if (!data) data = await tryFetch(city + ',US');
+
+      if (data) {
+        document.getElementById('temp').value = data.main.temp.toFixed(1);
+        document.getElementById('humidity').value = data.main.humidity;
+        lat = data.coord.lat;
+        lon = data.coord.lon;
+
+        localStorage.setItem('temperature', data.main.temp);
+        localStorage.setItem('humidity', data.main.humidity);
+        localStorage.setItem('lat', lat);
+        localStorage.setItem('lon', lon);
+
+        showAlert(`Weather data fetched successfully for ${data.name}, ${data.sys.country || ''}`.trim());
+      } else {
+        showAlert('City not found. Try a nearby city or check spelling.');
+      }
+
+      document.getElementById('fetchBtn').disabled = false;
+      document.getElementById('fetchBtn').innerHTML = '<i class="fas fa-cloud-sun"></i> Fetch Weather';
+    }
+
+    async function analyzePrediction(e) {
+      e.preventDefault();
+
+      // Collect form values
+      const crop = document.getElementById('crop').value.trim();
+      const soil = document.getElementById('soil').value.trim();
+      const ph = parseFloat(document.getElementById('ph').value);
+      const rainfall = parseFloat(document.getElementById('rainfall').value);
+      const temp = parseFloat(document.getElementById('temp').value);
+      const humidity = parseFloat(document.getElementById('humidity').value);
+      const sand = parseFloat(document.getElementById('sand').value);
+      const silt = parseFloat(document.getElementById('silt').value);
+      const clay = parseFloat(document.getElementById('clay').value);
+
+      // Basic validation
+      if (!crop || !soil || isNaN(ph) || isNaN(rainfall) || isNaN(temp) || isNaN(humidity) || isNaN(sand) || isNaN(silt) || isNaN(clay)) {
+        showAlert('Please fill in all fields and fetch weather data.');
+        return;
+      }
+      if (Math.abs(sand + silt + clay - 100) > 1) {
+        showAlert('The sum of Sand, Silt, and Clay must equal 100%.');
+        return;
+      }
+
+      // Show loading
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('resultsContent').style.display = 'none';
+
+      try {
+        // --- NEW: Fetch nearest water body directly from OpenStreetMap Overpass API ---
+        let nearestWater = null;
+        let waterQuality = 'N/A';
+        let waterBodiesCount = 0;
+
+        if (typeof lat !== 'undefined' && typeof lon !== 'undefined' && lat && lon) {
+          const radiusMeters = 15 * 1000; // 15 km
+          const overpassQuery = `
+            [out:json];
+            (
+              node[natural=water](around:${radiusMeters},${lat},${lon});
+              way[natural=water](around:${radiusMeters},${lat},${lon});
+              relation[natural=water](around:${radiusMeters},${lat},${lon});
+            );
+            out center;
+          `;
+          const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`;
+
+          try {
+            const waterResponse = await fetch(overpassUrl);
+            const waterData = await waterResponse.json();
+
+            if (waterData.elements && waterData.elements.length > 0) {
+              waterBodiesCount = waterData.elements.length;
+              const closestElement = waterData.elements[0]; // The API returns them sorted by distance
+
+              const waterLat = closestElement.center ? closestElement.center.lat : closestElement.lat;
+              const waterLon = closestElement.center ? closestElement.center.lon : closestElement.lon;
+              const distance = getDistance(lat, lon, waterLat, waterLon);
+
+              let waterBodyName = closestElement.tags.name;
+              // If the water body is unnamed, use reverse geocoding to find a nearby place
+              if (!waterBodyName) {
+                const reverseGeoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${waterLat}&lon=${waterLon}`;
+                const geoResponse = await fetch(reverseGeoUrl);
+                const geoData = await geoResponse.json();
+                const place = geoData.address.city || geoData.address.town || geoData.address.village || 'a nearby location';
+                waterBodyName = `Water Body near ${place}`;
+              }
+
+              nearestWater = {
+                name: waterBodyName,
+                type: closestElement.tags.water || 'Natural Water',
+                distance: distance,
+              };
+
+              // Simulate water quality based on distance
+              if (distance < 1) waterQuality = 'Good';
+              else if (distance < 5) waterQuality = 'Moderate';
+              else waterQuality = 'Fair';
+            }
+          } catch (apiError) {
+            console.error("Water Body API Error:", apiError);
+            nearestWater = null;
+          }
+        }
+
+        // Hide loading, show results
+        document.getElementById('loading').style.display = 'none';
+        const resultsContent = document.getElementById('resultsContent');
+        resultsContent.style.display = 'block';
+        resultsContent.classList.remove('compact-analysis', 'modern-analysis');
+        resultsContent.classList.add('executive-analysis');
+
+        // Generate eco-friendly recommendations
+        const ecoTips = generateEcoFriendlyTips(crop, soil, ph, rainfall, temp, humidity, sand, silt, clay);
+        
+        // Display results
+        const waterDiv = document.getElementById('waterBodies');
+        const waterList = document.getElementById('waterList');
+        const summaryDiv = document.getElementById('summary');
+        
+        if (nearestWater) {
+          waterDiv.style.display = 'block';
+          waterList.innerHTML = `<div class="compact-note">${nearestWater.name || 'Unnamed'} (${nearestWater.type}) • ${nearestWater.distance.toFixed(2)} km • Q:${waterQuality} • Total:${waterBodiesCount}</div>`;
+        } else {
+          waterDiv.style.display = 'block';
+          waterList.innerHTML = '<div class="compact-note">No water bodies found within 15km radius.</div>';
+        }
+
+        // Generate detailed analysis
+        const soilType = getSoilType(sand, silt, clay);
+        const suitabilityScore = calculateSuitabilityScore(crop, soilType, ph, rainfall, temp, humidity);
+
+        // Display EXECUTIVE analysis (professional, clean, unique)
+        summaryDiv.innerHTML = `
+          <div class="executive-grid">
+            <div class="exec-card main-metric">
+              <div class="card-header"><h4>Crop Suitability</h4></div>
+              <div class="card-body">
+                <div class="score">${suitabilityScore}<span>%</span></div>
+                <p>For <strong>${crop}</strong> in the current conditions.</p>
+              </div>
+            </div>
+
+            <div class="exec-card">
+              <div class="card-header"><h4>Soil Profile</h4></div>
+              <div class="card-body">
+                <ul class="metric-list">
+                  <li><span>pH Level</span><strong>${ph} (${getPHLevel(ph)})</strong></li>
+                  <li><span>Soil Type</span><strong>${soilType}</strong></li>
+                  <li><span>Texture</span><strong>${sand}% Sand, ${silt}% Silt, ${clay}% Clay</strong></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="exec-card">
+              <div class="card-header"><h4>Environment</h4></div>
+              <div class="card-body">
+                <ul class="metric-list">
+                  <li><span>Temperature</span><strong>${temp}°C</strong> <span class="tag">${getTempSuitability(temp, crop)}</span></li>
+                  <li><span>Rainfall</span><strong>${rainfall} mm</strong> <span class="tag">${getRainfallSuitability(rainfall, crop)}</span></li>
+                  <li><span>Humidity</span><strong>${humidity}%</strong> <span class="tag">${getHumiditySuitability(humidity, crop)}</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="exec-card wide-card">
+              <div class="card-header"><h4>Eco-Friendly Recommendations</h4></div>
+              <div class="card-body">
+                <ul class="eco-list">
+                  ${ecoTips.map(tip => `<li>${tip}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <div class="exec-card">
+              <div class="card-header"><h4>Water Resources</h4></div>
+              <div class="card-body">
+                <ul class="metric-list">
+                  <li><span>Nearest Source</span><strong>${nearestWater ? nearestWater.name : 'N/A'}</strong></li>
+                  <li><span>Distance</span><strong>${nearestWater ? nearestWater.distance.toFixed(2) + ' km' : 'N/A'}</strong></li>
+                  <li><span>Est. Quality</span><strong>${waterQuality}</strong></li>
+                  <li><span>Bodies Nearby</span><strong>${waterBodiesCount}</strong></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `;
+
+      } catch (err) {
+        console.error('Error in analysis:', err);
+        document.getElementById('loading').style.display = 'none';
+        showAlert('Error performing analysis. Please try again later.');
+      }
+    }
+
+    // Helper functions for analysis
+    function generateEcoFriendlyTips(crop, soil, ph, rainfall, temp, humidity, sand, silt, clay) {
+      const tips = [];
+      
+      // Water conservation tips
+      if (rainfall < 50) {
+        tips.push('Consider drought-resistant crop varieties due to low rainfall.');
+        tips.push('Implement drip irrigation to conserve water.');
+      } else if (rainfall > 200) {
+        tips.push('Consider water drainage systems to prevent waterlogging.');
+      }
+      
+      // Soil health tips
+      if (ph < 6) {
+        tips.push('Add lime to increase soil pH for better nutrient availability.');
+      } else if (ph > 7.5) {
+        tips.push('Add organic matter or sulfur to lower soil pH if needed.');
+      }
+      
+      // General eco tips
+      tips.push('Practice crop rotation to maintain soil fertility.');
+      tips.push('Use organic fertilizers to improve long-term soil health.');
+      tips.push('Implement mulching to retain soil moisture and prevent erosion.');
+      
+      // Temperature-based tips
+      if (temp > 30) {
+        tips.push('Consider shade nets for temperature-sensitive crops.');
+      }
+      
+      return tips;
+    }
+    
+    function getSoilType(sand, silt, clay) {
+      // Simple soil texture triangle logic
+      if (sand > 70 && clay < 20) return 'Sandy';
+      if (clay > 35 && sand < 45) return 'Clay';
+      if (silt > 80) return 'Silt';
+      if (sand > 40 && clay > 40) return 'Sandy Clay';
+      if (sand > 45 && silt > 40) return 'Sandy Loam';
+      return 'Loam';
+    }
+    
+    function calculateSuitabilityScore(crop, soilType, ph, rainfall, temp, humidity) {
+      // This is a simplified scoring system
+      let score = 70; // Base score
+      
+      // Adjust based on ideal conditions (example values)
+      if (ph >= 6 && ph <= 7) score += 10;
+      if (rainfall >= 100 && rainfall <= 300) score += 10;
+      if (temp >= 20 && temp <= 30) score += 10;
+      
+      return Math.min(Math.max(score, 0), 100); // Ensure score is between 0-100
+    }
+    
+    function getPHLevel(ph) {
+      if (ph < 4.5) return 'Extremely Acidic';
+      if (ph < 5.5) return 'Strongly Acidic';
+      if (ph < 6.5) return 'Slightly Acidic';
+      if (ph < 7.5) return 'Neutral';
+      if (ph < 8.5) return 'Alkaline';
+      return 'Strongly Alkaline';
+    }
+    
+    function getTempSuitability(temp, crop) {
+      // Simplified temperature suitability
+      if (temp < 10) return 'Too Cold';
+      if (temp > 35) return 'Too Hot';
+      return 'Ideal';
+    }
+    
+    function getRainfallSuitability(rainfall, crop) {
+      // Simplified rainfall suitability
+      if (rainfall < 50) return 'Very Low';
+      if (rainfall < 100) return 'Low';
+      if (rainfall < 300) return 'Adequate';
+      if (rainfall < 500) return 'High';
+      return 'Very High';
+    }
+    
+    function getHumiditySuitability(humidity, crop) {
+      // Simplified humidity suitability
+      if (humidity < 30) return 'Low';
+      if (humidity < 70) return 'Ideal';
+      return 'High';
+    }
+
+    function toggleAdvice(id) {
+      const content = document.getElementById(id);
+      content.style.display = content.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function showTab(tabId) {
+      // Hide all tab contents
+      const contents = document.querySelectorAll('.tab-content');
+      contents.forEach(c => c.classList.remove('active'));
+
+      // Remove active class from all buttons
+      const buttons = document.querySelectorAll('.tab-button');
+      buttons.forEach(b => b.classList.remove('active'));
+
+      // Show selected tab
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // --- NEW: Haversine formula to calculate distance between two lat/lon points ---
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371; // Radius of the Earth in km
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c; // Distance in km
+    }
+
+    window.onload = () => {
+      const temp = localStorage.getItem('temperature');
+      const hum = localStorage.getItem('humidity');
+      if (temp) document.getElementById('temp').value = temp;
+      if (hum) document.getElementById('humidity').value = hum;
+    };
+  </script>
+</body>
+</html>
